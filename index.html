@@ -1,276 +1,66 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Random Picker</title>
-
 <style>
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #111827;
-  color: white;
-  font-family: Arial, sans-serif;
-  padding: 20px;
-}
-
-.container {
-  width: 100%;
-  max-width: 500px;
-  text-align: center;
-  background: #1f2937;
-  padding: 35px 25px;
-  border-radius: 22px;
-  box-shadow: 0 15px 50px #0005;
-}
-
-h1 {
-  margin-top: 0;
-  font-size: 30px;
-}
-
-.subtitle {
-  color: #9ca3af;
-  margin-bottom: 30px;
-}
-
-.wheel-area {
-  margin: 35px auto 20px;
-  padding: 30px 15px;
-  border: 3px solid #6366f1;
-  border-radius: 18px;
-  background: #111827;
-}
-
-.pointer {
-  color: #a5b4fc;
-  font-size: 25px;
-  margin-bottom: 10px;
-}
-
-#result {
-  font-size: 30px;
-  font-weight: bold;
-  min-height: 75px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  overflow-wrap: anywhere;
-  color: #a5b4fc;
-}
-
-.details {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin: 20px auto 25px;
-}
-
-.detail-box {
-  background: #111827;
-  border: 2px solid #374151;
-  border-radius: 14px;
-  padding: 18px 12px;
-  min-width: 0;
-}
-
-.detail-label {
-  color: #9ca3af;
-  font-size: 13px;
-  margin-bottom: 12px;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-}
-
-.detail-value {
-  color: #a5b4fc;
-  font-size: 19px;
-  font-weight: bold;
-  min-height: 45px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow-wrap: anywhere;
-}
-
-#resultC {
-  display: inline-block;
-  background: #6366f1;
-  color: white;
-  padding: 10px 14px;
-  border-radius: 8px;
-  text-decoration: none;
-  font-size: 14px;
-  font-weight: bold;
-  pointer-events: none;
-  opacity: 0.5;
-}
-
-#resultC.active {
-  pointer-events: auto;
-  opacity: 1;
-}
-
-#resultC.active:hover {
-  background: #4f46e5;
-}
-
-button {
-  border: none;
-  padding: 16px 35px;
-  border-radius: 50px;
-  background: #6366f1;
-  color: white;
-  font-size: 18px;
-  font-weight: bold;
-  cursor: pointer;
-  transition: 0.2s;
-}
-
-button:hover {
-  background: #4f46e5;
-  transform: scale(1.04);
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-  transform: none;
-}
-
-#status {
-  margin-top: 25px;
-  font-size: 13px;
-  color: #9ca3af;
-}
-
-.count {
-  color: #a5b4fc;
-  margin-top: 15px;
-  font-size: 14px;
-}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#111827;color:white;font-family:Arial,sans-serif;padding:20px}
+.container{width:100%;max-width:560px;text-align:center;background:#1f2937;padding:35px 25px;border-radius:22px;box-shadow:0 15px 50px #0005}
+h1{margin-top:0;font-size:30px}.subtitle{color:#9ca3af;margin-bottom:25px}
+.wheel-area{margin:30px auto 20px;padding:30px 15px;border:3px solid #6366f1;border-radius:18px;background:#111827}
+.pointer{color:#a5b4fc;font-size:25px;margin-bottom:10px}
+#result{font-size:30px;font-weight:bold;min-height:75px;display:flex;justify-content:center;align-items:center;overflow-wrap:anywhere;color:#a5b4fc}
+.details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px auto 25px}
+.detail-box{background:#111827;border:2px solid #374151;border-radius:14px;padding:15px 8px;min-width:0}
+.detail-label{color:#9ca3af;font-size:12px;margin-bottom:12px;text-transform:uppercase;letter-spacing:1px}
+.detail-value{color:#a5b4fc;font-size:16px;font-weight:bold;min-height:42px;display:flex;align-items:center;justify-content:center;overflow-wrap:anywhere}
+#resultC{display:inline-block;background:#6366f1;color:white;padding:9px 10px;border-radius:8px;text-decoration:none;font-size:13px;font-weight:bold;pointer-events:none;opacity:.5}
+#resultC.active{pointer-events:auto;opacity:1}#resultC.active:hover{background:#4f46e5}
+button{border:none;padding:14px 28px;border-radius:50px;background:#6366f1;color:white;font-size:17px;font-weight:bold;cursor:pointer;transition:.2s}
+button:hover{background:#4f46e5;transform:scale(1.03)}button:disabled{opacity:.5;cursor:not-allowed;transform:none}
+#safeModeBtn{display:block;margin:0 auto 18px;background:#374151;border:2px solid #6b7280;font-size:14px;padding:11px 22px}
+#safeModeBtn.active{background:#047857;border-color:#34d399}#safeModeBtn.active:hover{background:#065f46}
+#status{margin-top:22px;font-size:13px;color:#9ca3af;overflow-wrap:anywhere}
+.count{color:#a5b4fc;margin-top:15px;font-size:14px}
+@media(max-width:440px){.container{padding:28px 16px}.details{gap:7px}.detail-box{padding:12px 5px}.detail-value{font-size:14px}#result{font-size:25px}}
 </style>
 </head>
-
 <body>
-
 <div class="container">
-
   <h1>🎯 Random Picker</h1>
-
-  <div class="subtitle">
-    Let fate decide!
-  </div>
-
-  <!-- COLUMN A: MAIN RESULT -->
-
-  <div class="wheel-area">
-    <div class="pointer">▼</div>
-    <div id="result">Loading...</div>
-  </div>
-
-  <!-- COLUMN B AND C RESULTS -->
-
+  <div class="subtitle">Let fate decide!</div>
+  <div class="wheel-area"><div class="pointer">▼</div><div id="result">Loading...</div></div>
   <div class="details">
-
-    <div class="detail-box">
-      <div class="detail-label">Column B</div>
-      <div class="detail-value" id="resultB">---</div>
-    </div>
-
-    <div class="detail-box">
-      <div class="detail-label">Column C</div>
-
-      <div class="detail-value">
-        <a id="resultC"
-           href="#"
-           target="_blank"
-           rel="noopener noreferrer">
-          🔗 Open Link
-        </a>
-      </div>
-
-    </div>
-
+    <div class="detail-box"><div class="detail-label">Source</div><div class="detail-value" id="resultB">---</div></div>
+    <div class="detail-box"><div class="detail-label">Age Rating</div><div class="detail-value" id="resultD">---</div></div>
+    <div class="detail-box"><div class="detail-label">Link</div><div class="detail-value"><a id="resultC" href="#" target="_blank" rel="noopener noreferrer">🔗 Open Link</a></div></div>
   </div>
-
-  <button id="spinBtn" onclick="spin()" disabled>
-    SPIN
-  </button>
-
-  <div class="count" id="count">
-    Loading options...
-  </div>
-
-  <div id="status">
-    Connecting to Google Sheets...
-  </div>
-
+  <button id="safeModeBtn" type="button" onclick="toggleSafeMode()" aria-pressed="false">🔓 Safe Mode: OFF</button>
+  <button id="spinBtn" type="button" onclick="spin()" disabled>SPIN</button>
+  <div class="count" id="count">Loading options...</div>
+  <div id="status">Connecting to Google Sheets...</div>
 </div>
-
-
 <script>
-
-// ===================================
-// GOOGLE SHEET SETTINGS
-// ===================================
-
+// Sheet columns: A = Show/Movie, B = Source, C = Link, D = Age Rating
 const SHEET_ID = "1M7qQPXaLc9zJs1Jen34T1n2Ws-ZWiWL5aeMj5B7L9jU";
-
 const SHEET_GID = "0";
-
-// Fetch columns A, B and C
-const COLUMNS = "A,B,C";
-
-// Is the first row a heading?
-const SKIP_HEADER = false;
-
-
-// ===================================
-// LOAD DATA FROM GOOGLE SHEETS
-// ===================================
+const COLUMNS = "A,B,C,D";
 
 let options = [];
+let safeMode = false;
 let spinning = false;
 
-
-// ===================================
-// LOAD GOOGLE SHEET IN BATCHES
-// ===================================
-
-let requestCounter = 0;
-
-function fetchSheetBatch(offset, limit) {
-
+function fetchSheetData() {
   return new Promise((resolve, reject) => {
-
-    const callbackName = "handleSheetBatch_" + (++requestCounter);
-
-    const query =
-      `select A,B,C limit ${limit} offset ${offset}`;
-
+    const callbackName = "handleSheetResponse_" + Date.now() + "_" + Math.random().toString(36).slice(2);
+    const query = "select " + COLUMNS;
     const url =
-  "https://docs.google.com/spreadsheets/d/" +
-  SHEET_ID +
-  "/gviz/tq?gid=" +
-  SHEET_GID +
-  "&headers=1" +
-  "&tq=" +
-  encodeURIComponent(query) +
-  "&tqx=" +
-  encodeURIComponent(
-    "out:json;responseHandler:" + callbackName
-  );
-
+      "https://docs.google.com/spreadsheets/d/" + SHEET_ID +
+      "/gviz/tq?gid=" + SHEET_GID +
+      "&headers=1&tq=" + encodeURIComponent(query) +
+      "&tqx=" + encodeURIComponent("out:json;responseHandler:" + callbackName);
     const script = document.createElement("script");
 
     function cleanup() {
@@ -279,257 +69,177 @@ function fetchSheetBatch(offset, limit) {
     }
 
     window[callbackName] = function(response) {
-
       cleanup();
-
-      if (!response || response.status === "error") {
-        reject(new Error("Google Sheets batch request failed"));
+      if (!response || response.status !== "ok") {
+        reject(new Error("Google Sheets returned an invalid response."));
         return;
       }
-
       resolve(response.table.rows || []);
-
     };
-
     script.onerror = function() {
       cleanup();
-      reject(new Error("Unable to connect to Google Sheets"));
+      reject(new Error("Unable to connect to Google Sheets."));
     };
-
     script.src = url;
     document.body.appendChild(script);
-
   });
-
 }
 
+function getCellValue(row, index) {
+  const cell = row.c && row.c[index];
+  return cell ? String(cell.f ?? cell.v ?? "").trim() : "";
+}
 
 async function loadSheetData() {
-
   const status = document.getElementById("status");
   const count = document.getElementById("count");
-  const button = document.getElementById("spinBtn");
-
+  const spinBtn = document.getElementById("spinBtn");
+  const safeBtn = document.getElementById("safeModeBtn");
   status.innerText = "Connecting to Google Sheets...";
   count.innerText = "Loading options...";
-  button.disabled = true;
+  spinBtn.disabled = true;
+  safeBtn.disabled = true;
 
   try {
+    const rows = await fetchSheetData();
+    options = rows.map(row => ({
+      A: getCellValue(row, 0),
+      B: getCellValue(row, 1),
+      C: getCellValue(row, 2),
+      D: getCellValue(row, 3)
+    })).filter(row => row.A !== "");
 
-    const batchSize = 50;
-
-    let offset = 0;
-    let allRows = [];
-
-    // Fetch rows in batches of 50
-    while (true) {
-
-      status.innerText =
-        "Fetching rows " + (offset + 1) +
-        " onwards...";
-
-      const rows = await fetchSheetBatch(offset, batchSize);
-
-      if (rows.length === 0) {
-        break;
-      }
-
-      allRows = allRows.concat(rows);
-
-      offset += rows.length;
-
-      // Last batch reached
-      if (rows.length < batchSize) {
-        break;
-      }
-
-    }
-
-    // Extract columns A, B and C
-    options = allRows.map(row => {
-
-      const getValue = (index) => {
-
-        const cell = row.c[index];
-
-        return cell
-          ? (cell.f ?? cell.v ?? "")
-          : "";
-
-      };
-
-      return {
-        A: String(getValue(0)).trim(),
-        B: String(getValue(1)).trim(),
-        C: String(getValue(2)).trim()
-      };
-
-    }).filter(row => row.A !== "");
-
-    // Update interface
-    count.innerText =
-      options.length + " options available";
-
-    status.innerText =
-      "✓ Connected | Google returned: " +
-      allRows.length +
-      " rows | Valid options: " +
-      options.length;
-
-    document.getElementById("result").innerText =
-      options.length ? "Ready to spin!" : "No options found";
-
+    safeBtn.disabled = false;
+    updateAvailableOptions();
+    document.getElementById("result").innerText = options.length ? "Ready to spin!" : "No options found";
     document.getElementById("resultB").innerText = "---";
-
+    document.getElementById("resultD").innerText = "---";
     resetLink();
-
-    button.disabled = options.length === 0;
-
-    console.log("Total rows fetched:", allRows.length);
-    console.log("Valid options:", options.length);
-
+    status.innerText = "✓ Connected | Google returned: " + rows.length + " rows | Valid options: " + options.length;
+    console.log("Total rows fetched:", rows.length, "Valid options:", options.length);
   } catch(error) {
-
     status.innerText = "Error: " + error.message;
-
     count.innerText = "Unable to load options";
-
-    document.getElementById("result").innerText =
-      "Unable to load options";
-
-    button.disabled = true;
-
+    document.getElementById("result").innerText = "Unable to load options";
+    spinBtn.disabled = true;
+    safeBtn.disabled = true;
     console.error(error);
-
   }
-
 }
 
+function getAvailableOptions() {
+  if (!safeMode) return options;
+  return options.filter(row => {
+    const isHotstar = row.B.toLowerCase() === "hotstar";
+    const hasKnownRating = row.D !== "";
+    const isNotAdult = row.D.toUpperCase() !== "A";
+    // Safe Mode excludes blank/unknown ratings as well as A.
+    return isHotstar && hasKnownRating && isNotAdult;
+  });
+}
 
+function updateAvailableOptions() {
+  const available = getAvailableOptions();
+  document.getElementById("count").innerText = safeMode
+    ? available.length + " safe Hotstar options available"
+    : available.length + " options available";
+  document.getElementById("spinBtn").disabled = spinning || available.length === 0;
+  if (safeMode && available.length === 0) {
+    document.getElementById("status").innerText =
+      "No eligible Hotstar titles found. Check the Age Rating column (D).";
+  }
+}
 
-// ===================================
-// RANDOM SELECTION
-// ===================================
+function toggleSafeMode() {
+  if (spinning) return;
+  safeMode = !safeMode;
+  const safeBtn = document.getElementById("safeModeBtn");
+  safeBtn.classList.toggle("active", safeMode);
+  safeBtn.setAttribute("aria-pressed", String(safeMode));
+  safeBtn.innerText = safeMode ? "🛡️ Safe Mode: ON" : "🔓 Safe Mode: OFF";
+
+  document.getElementById("result").innerText = "Ready to spin!";
+  document.getElementById("result").style.color = "#a5b4fc";
+  document.getElementById("resultB").innerText = "---";
+  document.getElementById("resultD").innerText = "---";
+  resetLink();
+  updateAvailableOptions();
+
+  if (getAvailableOptions().length > 0) {
+    document.getElementById("status").innerText = safeMode
+      ? "Safe Mode ON | Hotstar titles rated other than A"
+      : "Safe Mode OFF | All titles are eligible";
+  }
+}
 
 function randomIndex(max) {
-
   const values = new Uint32Array(1);
-
   crypto.getRandomValues(values);
-
-  return Math.floor(
-    (values[0] / 4294967296) * max
-  );
-
+  return Math.floor((values[0] / 4294967296) * max);
 }
 
-
-// ===================================
-// RESET COLUMN C LINK
-// ===================================
-
 function resetLink() {
-
   const link = document.getElementById("resultC");
-
   link.removeAttribute("href");
   link.classList.remove("active");
   link.innerText = "🔗 Open Link";
-
 }
 
-
-// ===================================
-// SPIN ANIMATION
-// ===================================
-
 function spin() {
-
-  if (spinning || options.length === 0) return;
+  const availableOptions = getAvailableOptions();
+  if (spinning || availableOptions.length === 0) return;
 
   spinning = true;
-
   const button = document.getElementById("spinBtn");
   const result = document.getElementById("result");
-
-  const resultB = document.getElementById("resultB");
-
+  const safeBtn = document.getElementById("safeModeBtn");
   button.disabled = true;
+  safeBtn.disabled = true;
   button.innerText = "SPINNING...";
-
-  // Clear previous results
-  resultB.innerText = "---";
+  document.getElementById("resultB").innerText = "---";
+  document.getElementById("resultD").innerText = "---";
   resetLink();
-
   result.style.color = "#a5b4fc";
 
-  // Select one complete row
-  const winner = options[randomIndex(options.length)];
-
+  const winner = availableOptions[randomIndex(availableOptions.length)];
   let ticks = 0;
-
   const totalTicks = 25 + Math.floor(Math.random() * 15);
 
   const timer = setInterval(() => {
-
-    // Random animation using Column A
-    const randomOption = options[randomIndex(options.length)];
-
+    const randomOption = availableOptions[randomIndex(availableOptions.length)];
     result.innerText = randomOption.A;
-
     ticks++;
 
     if (ticks >= totalTicks) {
-
       clearInterval(timer);
-
-      // Display winning Column A value
       result.innerText = "🎉 " + winner.A;
-
       result.style.color = "#34d399";
+      document.getElementById("resultB").innerText = winner.B || "---";
+      document.getElementById("resultD").innerText = winner.D || "Not specified";
 
-      // Display corresponding Column B
-      resultB.innerText = winner.B || "---";
-
-      // Display corresponding Column C as clickable link
       const link = document.getElementById("resultC");
-
       if (winner.C && /^https?:\/\//i.test(winner.C)) {
-
         link.href = winner.C;
         link.innerText = "🔗 Open Link";
         link.classList.add("active");
-
       } else {
-
         link.innerText = winner.C || "No Link";
         link.removeAttribute("href");
         link.classList.remove("active");
-
       }
 
-      button.disabled = false;
       button.innerText = "SPIN AGAIN";
-
       spinning = false;
-
-      document.getElementById("status").innerText =
-        "Winner selected!";
-
+      safeBtn.disabled = false;
+      updateAvailableOptions();
+      document.getElementById("status").innerText = safeMode
+        ? "Winner selected from Safe Mode eligible titles."
+        : "Winner selected!";
     }
-
   }, 100 + ticks * 3);
-
 }
 
-
-// ===================================
-// LOAD SHEET WHEN WEBSITE OPENS
-// ===================================
-
 loadSheetData();
-
 </script>
-
 </body>
 </html>
