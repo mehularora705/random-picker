@@ -39,6 +39,10 @@ button:hover{background:#4f46e5;transform:scale(1.03)}button:disabled{opacity:.5
   </div>
   <button id="safeModeBtn" type="button" onclick="toggleSafeMode()" aria-pressed="false">🔓 Safe Mode: OFF</button>
   <button id="spinBtn" type="button" onclick="spin()" disabled>SPIN</button>
+  <button id="copyTitleBtn" type="button" onclick="copyWinnerTitle()" hidden
+          style="display:none; margin:14px auto 0; background:#059669;">
+    📋 Copy Title
+  </button>
   <div class="count" id="count">Loading options...</div>
   <div id="status">Connecting to Google Sheets...</div>
 </div>
@@ -163,6 +167,7 @@ function toggleSafeMode() {
   document.getElementById("resultB").innerText = "---";
   document.getElementById("resultD").innerText = "---";
   resetLink();
+  hideCopyButton();
   updateAvailableOptions();
 
   if (getAvailableOptions().length > 0) {
@@ -185,6 +190,47 @@ function resetLink() {
   link.innerText = "🔗 Open Link";
 }
 
+let currentWinnerTitle = "";
+
+function hideCopyButton() {
+  const copyBtn = document.getElementById("copyTitleBtn");
+  copyBtn.hidden = true;
+  copyBtn.style.display = "none";
+  copyBtn.innerText = "📋 Copy Title";
+  currentWinnerTitle = "";
+}
+
+async function copyWinnerTitle() {
+  if (!currentWinnerTitle) return;
+
+  const copyBtn = document.getElementById("copyTitleBtn");
+
+  try {
+    await navigator.clipboard.writeText(currentWinnerTitle);
+    copyBtn.innerText = "✓ Copied!";
+    document.getElementById("status").innerText =
+      "Copied title to clipboard: " + currentWinnerTitle;
+  } catch (error) {
+    document.getElementById("status").innerText =
+      "Clipboard access was blocked. Open this page over HTTPS or localhost and try again.";
+  }
+}
+
+function showCopyButtonForWinner(winner) {
+  const copyBtn = document.getElementById("copyTitleBtn");
+  const isHotstarTadka =
+    String(winner.B || "").trim().toLowerCase() === "hotstar tadka";
+
+  if (isHotstarTadka) {
+    currentWinnerTitle = winner.A;
+    copyBtn.hidden = false;
+    copyBtn.style.display = "block";
+    copyBtn.innerText = "📋 Copy Title";
+  } else {
+    hideCopyButton();
+  }
+}
+
 function spin() {
   const availableOptions = getAvailableOptions();
   if (spinning || availableOptions.length === 0) return;
@@ -199,6 +245,7 @@ function spin() {
   document.getElementById("resultB").innerText = "---";
   document.getElementById("resultD").innerText = "---";
   resetLink();
+  hideCopyButton();
   result.style.color = "#a5b4fc";
 
   const winner = availableOptions[randomIndex(availableOptions.length)];
@@ -216,6 +263,7 @@ function spin() {
       result.style.color = "#34d399";
       document.getElementById("resultB").innerText = winner.B || "---";
       document.getElementById("resultD").innerText = winner.D || "Not specified";
+      showCopyButtonForWinner(winner);
 
       const link = document.getElementById("resultC");
       if (winner.C && /^https?:\/\//i.test(winner.C)) {
