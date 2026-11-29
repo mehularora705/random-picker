@@ -22,6 +22,8 @@ button{border:none;padding:14px 28px;border-radius:50px;background:#6366f1;color
 button:hover{background:#4f46e5;transform:scale(1.03)}button:disabled{opacity:.5;cursor:not-allowed;transform:none}
 #safeModeBtn{display:block;margin:0 auto 18px;background:#374151;border:2px solid #6b7280;font-size:14px;padding:11px 22px}
 #safeModeBtn.active{background:#047857;border-color:#34d399}#safeModeBtn.active:hover{background:#065f46}
+#outdoorModeBtn{display:block;margin:0 auto 18px;background:#374151;border:2px solid #6b7280;font-size:14px;padding:11px 22px}
+#outdoorModeBtn.active{background:#7c3aed;border-color:#c4b5fd}#outdoorModeBtn.active:hover{background:#6d28d9}
 #status{margin-top:22px;font-size:13px;color:#9ca3af;overflow-wrap:anywhere}
 .count{color:#a5b4fc;margin-top:15px;font-size:14px}
 @media(max-width:440px){.container{padding:28px 16px}.details{gap:7px}.detail-box{padding:12px 5px}.detail-value{font-size:14px}#result{font-size:25px}}
@@ -38,6 +40,7 @@ button:hover{background:#4f46e5;transform:scale(1.03)}button:disabled{opacity:.5
     <div class="detail-box"><div class="detail-label">Link</div><div class="detail-value"><a id="resultC" href="#" target="_blank" rel="noopener noreferrer">🔗 Open Link</a></div></div>
   </div>
   <button id="safeModeBtn" type="button" onclick="toggleSafeMode()" aria-pressed="false">🔓 Safe Mode: OFF</button>
+  <button id="outdoorModeBtn" type="button" onclick="toggleOutdoorMode()" aria-pressed="false">🌙 Outdoor: OFF</button>
   <button id="spinBtn" type="button" onclick="spin()" disabled>SPIN</button>
   <button id="copyTitleBtn" type="button" onclick="copyWinnerTitle()" hidden
           style="display:none; margin:14px auto 0; background:#059669;">
@@ -54,6 +57,7 @@ const COLUMNS = "A,B,C,D";
 
 let options = [];
 let safeMode = false;
+let outdoorMode = false;
 let spinning = false;
 
 function fetchSheetData() {
@@ -99,10 +103,12 @@ async function loadSheetData() {
   const count = document.getElementById("count");
   const spinBtn = document.getElementById("spinBtn");
   const safeBtn = document.getElementById("safeModeBtn");
+  const outdoorBtn = document.getElementById("outdoorModeBtn");
   status.innerText = "Connecting to Google Sheets...";
   count.innerText = "Loading options...";
   spinBtn.disabled = true;
   safeBtn.disabled = true;
+  outdoorBtn.disabled = true;
 
   try {
     const rows = await fetchSheetData();
@@ -114,6 +120,7 @@ async function loadSheetData() {
     })).filter(row => row.A !== "");
 
     safeBtn.disabled = false;
+    outdoorBtn.disabled = false;
     updateAvailableOptions();
     document.getElementById("result").innerText = options.length ? "Ready to spin!" : "No options found";
     document.getElementById("resultB").innerText = "---";
@@ -127,54 +134,99 @@ async function loadSheetData() {
     document.getElementById("result").innerText = "Unable to load options";
     spinBtn.disabled = true;
     safeBtn.disabled = true;
+    outdoorBtn.disabled = true;
     console.error(error);
   }
 }
 
 function getAvailableOptions() {
-  if (!safeMode) return options;
-  return options.filter(row => {
-    const isHotstar = row.B.toLowerCase() === "hotstar";
-    const hasKnownRating = row.D !== "";
-    const isNotAdult = row.D.toUpperCase() !== "A";
-    // Safe Mode excludes blank/unknown ratings as well as A.
-    return isHotstar && hasKnownRating && isNotAdult;
-  });
+  if (safeMode) {
+    return options.filter(row => {
+      const isHotstar = row.B.trim().toLowerCase() === "hotstar";
+      const hasKnownRating = row.D.trim() !== "";
+      const isNotAdult = row.D.trim().toUpperCase() !== "A";
+      // Safe Mode: Hotstar only, with a known rating other than A.
+      return isHotstar && hasKnownRating && isNotAdult;
+    });
+  }
+
+  if (outdoorMode) {
+    return options.filter(row => {
+      const source = row.B.trim().toLowerCase();
+      const isNetflixOrHotstar = source === "netflix" || source === "hotstar";
+      const hasKnownRating = row.D.trim() !== "";
+      const isNotAdult = row.D.trim().toUpperCase() !== "A";
+      // Outdoor: Netflix and Hotstar only, with a known rating other than A.
+      return isNetflixOrHotstar && hasKnownRating && isNotAdult;
+    });
+  }
+
+  return options;
 }
 
 function updateAvailableOptions() {
   const available = getAvailableOptions();
   document.getElementById("count").innerText = safeMode
     ? available.length + " safe Hotstar options available"
-    : available.length + " options available";
+    : outdoorMode
+      ? available.length + " Outdoor options available"
+      : available.length + " options available";
   document.getElementById("spinBtn").disabled = spinning || available.length === 0;
-  if (safeMode && available.length === 0) {
-    document.getElementById("status").innerText =
-      "No eligible Hotstar titles found. Check the Age Rating column (D).";
+  if (available.length === 0 && (safeMode || outdoorMode)) {
+    document.getElementById("status").innerText = safeMode
+      ? "No eligible Hotstar titles found. Check the Source (B) and Age Rating (D) columns."
+      : "No eligible Netflix or Hotstar titles found. Check the Source (B) and Age Rating (D) columns.";
   }
 }
 
-function toggleSafeMode() {
-  if (spinning) return;
-  safeMode = !safeMode;
-  const safeBtn = document.getElementById("safeModeBtn");
-  safeBtn.classList.toggle("active", safeMode);
-  safeBtn.setAttribute("aria-pressed", String(safeMode));
-  safeBtn.innerText = safeMode ? "🛡️ Safe Mode: ON" : "🔓 Safe Mode: OFF";
-
+function resetDisplayedWinner() {
   document.getElementById("result").innerText = "Ready to spin!";
   document.getElementById("result").style.color = "#a5b4fc";
   document.getElementById("resultB").innerText = "---";
   document.getElementById("resultD").innerText = "---";
   resetLink();
   hideCopyButton();
+}
+
+function syncModeButtons() {
+  const safeBtn = document.getElementById("safeModeBtn");
+  const outdoorBtn = document.getElementById("outdoorModeBtn");
+
+  safeBtn.classList.toggle("active", safeMode);
+  safeBtn.setAttribute("aria-pressed", String(safeMode));
+  safeBtn.innerText = safeMode ? "🛡️ Safe Mode: ON" : "🔓 Safe Mode: OFF";
+
+  outdoorBtn.classList.toggle("active", outdoorMode);
+  outdoorBtn.setAttribute("aria-pressed", String(outdoorMode));
+  outdoorBtn.innerText = outdoorMode ? "🌙 Outdoor: ON" : "🌙 Outdoor: OFF";
+}
+
+function setMode(mode) {
+  if (spinning) return;
+
+  safeMode = mode === "safe" ? !safeMode : false;
+  outdoorMode = mode === "outdoor" ? !outdoorMode : false;
+
+  // The two filters are mutually exclusive; activating one turns the other off.
+  syncModeButtons();
+  resetDisplayedWinner();
   updateAvailableOptions();
 
   if (getAvailableOptions().length > 0) {
     document.getElementById("status").innerText = safeMode
-      ? "Safe Mode ON | Hotstar titles rated other than A"
-      : "Safe Mode OFF | All titles are eligible";
+      ? "Safe Mode ON | Hotstar titles with a known rating other than A"
+      : outdoorMode
+        ? "Outdoor ON | Netflix and Hotstar titles with a known rating other than A"
+        : "All titles are eligible";
   }
+}
+
+function toggleSafeMode() {
+  setMode("safe");
+}
+
+function toggleOutdoorMode() {
+  setMode("outdoor");
 }
 
 function randomIndex(max) {
@@ -239,8 +291,10 @@ function spin() {
   const button = document.getElementById("spinBtn");
   const result = document.getElementById("result");
   const safeBtn = document.getElementById("safeModeBtn");
+  const outdoorBtn = document.getElementById("outdoorModeBtn");
   button.disabled = true;
   safeBtn.disabled = true;
+  outdoorBtn.disabled = true;
   button.innerText = "SPINNING...";
   document.getElementById("resultB").innerText = "---";
   document.getElementById("resultD").innerText = "---";
