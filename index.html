@@ -24,6 +24,23 @@ button:hover{background:#4f46e5;transform:scale(1.03)}button:disabled{opacity:.5
 #safeModeBtn.active{background:#047857;border-color:#34d399}#safeModeBtn.active:hover{background:#065f46}
 #outdoorModeBtn{display:block;margin:0 auto 18px;background:#374151;border:2px solid #6b7280;font-size:14px;padding:11px 22px}
 #outdoorModeBtn.active{background:#7c3aed;border-color:#c4b5fd}#outdoorModeBtn.active:hover{background:#6d28d9}
+#rewatchModeBtn{
+    display:block;
+    margin:0 auto 18px;
+    background:#374151;
+    border:2px solid #6b7280;
+    font-size:14px;
+    padding:11px 22px;
+}
+
+#rewatchModeBtn.active{
+    background:#b45309;
+    border-color:#fbbf24;
+}
+
+#rewatchModeBtn.active:hover{
+    background:#92400e;
+}
 #status{margin-top:22px;font-size:13px;color:#9ca3af;overflow-wrap:anywhere}
 .count{color:#a5b4fc;margin-top:15px;font-size:14px}
 @media(max-width:440px){.container{padding:28px 16px}.details{gap:7px}.detail-box{padding:12px 5px}.detail-value{font-size:14px}#result{font-size:25px}}
@@ -40,8 +57,12 @@ button:hover{background:#4f46e5;transform:scale(1.03)}button:disabled{opacity:.5
     <div class="detail-box"><div class="detail-label">Link</div><div class="detail-value"><a id="resultC" href="#" target="_blank" rel="noopener noreferrer">🔗 Open Link</a></div></div>
   </div>
   <button id="safeModeBtn" type="button" onclick="toggleSafeMode()" aria-pressed="false">🔓 Safe Mode: OFF</button>
-  <button id="outdoorModeBtn" type="button" onclick="toggleOutdoorMode()" aria-pressed="false">🌙 Outdoor: OFF</button>
-  <button id="spinBtn" type="button" onclick="spin()" disabled>SPIN</button>
+
+<button id="outdoorModeBtn" type="button" onclick="toggleOutdoorMode()" aria-pressed="false">🌙 Outdoor: OFF</button>
+
+<button id="rewatchModeBtn" type="button" onclick="toggleRewatchMode()" aria-pressed="false">🔁 Rewatch: OFF</button>
+
+<button id="spinBtn" type="button" onclick="spin()" disabled>SPIN</button>
   <button id="copyTitleBtn" type="button" onclick="copyWinnerTitle()" hidden
           style="display:none; margin:14px auto 0; background:#059669;">
     📋 Copy Title
@@ -53,11 +74,12 @@ button:hover{background:#4f46e5;transform:scale(1.03)}button:disabled{opacity:.5
 // Sheet columns: A = Show/Movie, B = Source, C = Link, D = Age Rating
 const SHEET_ID = "1M7qQPXaLc9zJs1Jen34T1n2Ws-ZWiWL5aeMj5B7L9jU";
 const SHEET_GID = "0";
-const COLUMNS = "A,B,C,D";
+const COLUMNS = "A,B,C,D,E";
 
 let options = [];
 let safeMode = false;
 let outdoorMode = false;
+let rewatchMode = false;
 let spinning = false;
 
 function fetchSheetData() {
@@ -116,7 +138,8 @@ async function loadSheetData() {
       A: getCellValue(row, 0),
       B: getCellValue(row, 1),
       C: getCellValue(row, 2),
-      D: getCellValue(row, 3)
+      D: getCellValue(row, 3),
+      E: getCellValue(row, 4)
     })).filter(row => row.A !== "");
 
     safeBtn.disabled = false;
@@ -140,43 +163,62 @@ async function loadSheetData() {
 }
 
 function getAvailableOptions() {
-  if (safeMode) {
     return options.filter(row => {
-      const isHotstar = row.B.trim().toLowerCase() === "hotstar";
-      const hasKnownRating = row.D.trim() !== "";
-      const isNotAdult = row.D.trim().toUpperCase() !== "A";
-      // Safe Mode: Hotstar only, with a known rating other than A.
-      return isHotstar && hasKnownRating && isNotAdult;
-    });
-  }
 
-  if (outdoorMode) {
-    return options.filter(row => {
-      const source = row.B.trim().toLowerCase();
-      const isNetflixOrHotstar = source === "netflix" || source === "hotstar";
-      const hasKnownRating = row.D.trim() !== "";
-      const isNotAdult = row.D.trim().toUpperCase() !== "A";
-      // Outdoor: Netflix and Hotstar only, with a known rating other than A.
-      return isNetflixOrHotstar && hasKnownRating && isNotAdult;
-    });
-  }
+        const source = String(row.B || "").trim().toLowerCase();
+        const rating = String(row.D || "").trim().toUpperCase();
+        const status = String(row.E || "").trim().toLowerCase();
 
-  return options;
+        const isHotstar = source === "hotstar";
+        const isNetflixOrHotstar = isHotstar || source === "netflix";
+
+        const hasKnownRating = rating !== "";
+        const isNotAdult = hasKnownRating && rating !== "A";
+
+        const isRewatch = status === "rewatch";
+
+        // Safe Mode: Hotstar only, known rating, excluding A
+        if (safeMode && (!isHotstar || !isNotAdult)) {
+            return false;
+        }
+
+        // Outdoor Mode: Netflix or Hotstar, known rating, excluding A
+        if (outdoorMode && (!isNetflixOrHotstar || !isNotAdult)) {
+            return false;
+        }
+
+        // Rewatch Mode: Netflix or Hotstar, Status must be Rewatch
+        if (rewatchMode && (!isNetflixOrHotstar || !isRewatch)) {
+            return false;
+        }
+
+        return true;
+    });
 }
 
 function updateAvailableOptions() {
-  const available = getAvailableOptions();
-  document.getElementById("count").innerText = safeMode
-    ? available.length + " safe Hotstar options available"
-    : outdoorMode
-      ? available.length + " Outdoor options available"
-      : available.length + " options available";
-  document.getElementById("spinBtn").disabled = spinning || available.length === 0;
-  if (available.length === 0 && (safeMode || outdoorMode)) {
-    document.getElementById("status").innerText = safeMode
-      ? "No eligible Hotstar titles found. Check the Source (B) and Age Rating (D) columns."
-      : "No eligible Netflix or Hotstar titles found. Check the Source (B) and Age Rating (D) columns.";
-  }
+
+    const available = getAvailableOptions();
+
+    const count = document.getElementById("count");
+    const spinBtn = document.getElementById("spinBtn");
+
+    const activeModes = [];
+
+    if (safeMode) activeModes.push("Safe");
+    if (outdoorMode) activeModes.push("Outdoor");
+    if (rewatchMode) activeModes.push("Rewatch");
+
+    count.innerText = activeModes.length
+        ? `${available.length} options available (${activeModes.join(" + ")})`
+        : `${available.length} options available`;
+
+    spinBtn.disabled = spinning || available.length === 0;
+
+    if (available.length === 0 && activeModes.length > 0) {
+        document.getElementById("status").innerText =
+            "No titles match the active filters. Check Source (B), Age Rating (D), and Status (E).";
+    }
 }
 
 function resetDisplayedWinner() {
@@ -189,44 +231,76 @@ function resetDisplayedWinner() {
 }
 
 function syncModeButtons() {
-  const safeBtn = document.getElementById("safeModeBtn");
-  const outdoorBtn = document.getElementById("outdoorModeBtn");
 
-  safeBtn.classList.toggle("active", safeMode);
-  safeBtn.setAttribute("aria-pressed", String(safeMode));
-  safeBtn.innerText = safeMode ? "🛡️ Safe Mode: ON" : "🔓 Safe Mode: OFF";
+    const safeBtn = document.getElementById("safeModeBtn");
+    const outdoorBtn = document.getElementById("outdoorModeBtn");
+    const rewatchBtn = document.getElementById("rewatchModeBtn");
 
-  outdoorBtn.classList.toggle("active", outdoorMode);
-  outdoorBtn.setAttribute("aria-pressed", String(outdoorMode));
-  outdoorBtn.innerText = outdoorMode ? "🌙 Outdoor: ON" : "🌙 Outdoor: OFF";
+    safeBtn.classList.toggle("active", safeMode);
+    safeBtn.setAttribute("aria-pressed", String(safeMode));
+    safeBtn.innerText = safeMode
+        ? "🛡️ Safe Mode: ON"
+        : "🔓 Safe Mode: OFF";
+
+    outdoorBtn.classList.toggle("active", outdoorMode);
+    outdoorBtn.setAttribute("aria-pressed", String(outdoorMode));
+    outdoorBtn.innerText = outdoorMode
+        ? "🌙 Outdoor: ON"
+        : "🌙 Outdoor: OFF";
+
+    rewatchBtn.classList.toggle("active", rewatchMode);
+    rewatchBtn.setAttribute("aria-pressed", String(rewatchMode));
+    rewatchBtn.innerText = rewatchMode
+        ? "🔁 Rewatch: ON"
+        : "🔁 Rewatch: OFF";
 }
 
-function setMode(mode) {
-  if (spinning) return;
 
-  safeMode = mode === "safe" ? !safeMode : false;
-  outdoorMode = mode === "outdoor" ? !outdoorMode : false;
+function refreshModes(changedMode) {
 
-  // The two filters are mutually exclusive; activating one turns the other off.
-  syncModeButtons();
-  resetDisplayedWinner();
-  updateAvailableOptions();
+    if (spinning) return;
 
-  if (getAvailableOptions().length > 0) {
-    document.getElementById("status").innerText = safeMode
-      ? "Safe Mode ON | Hotstar titles with a known rating other than A"
-      : outdoorMode
-        ? "Outdoor ON | Netflix and Hotstar titles with a known rating other than A"
-        : "All titles are eligible";
-  }
+    if (changedMode === "safe") {
+        safeMode = !safeMode;
+    }
+
+    if (changedMode === "outdoor") {
+        outdoorMode = !outdoorMode;
+    }
+
+    if (changedMode === "rewatch") {
+        rewatchMode = !rewatchMode;
+    }
+
+    syncModeButtons();
+
+    resetDisplayedWinner();
+
+    updateAvailableOptions();
+
+    const activeModes = [];
+
+    if (safeMode) activeModes.push("Safe");
+    if (outdoorMode) activeModes.push("Outdoor");
+    if (rewatchMode) activeModes.push("Rewatch");
+
+    document.getElementById("status").innerText =
+        activeModes.length
+            ? "Active filters: " + activeModes.join(" + ")
+            : "All titles are eligible";
 }
+
 
 function toggleSafeMode() {
-  setMode("safe");
+    refreshModes("safe");
 }
 
 function toggleOutdoorMode() {
-  setMode("outdoor");
+    refreshModes("outdoor");
+}
+
+function toggleRewatchMode() {
+    refreshModes("rewatch");
 }
 
 function randomIndex(max) {
@@ -292,9 +366,11 @@ function spin() {
   const result = document.getElementById("result");
   const safeBtn = document.getElementById("safeModeBtn");
   const outdoorBtn = document.getElementById("outdoorModeBtn");
+  const rewatchBtn = document.getElementById("rewatchModeBtn");
   button.disabled = true;
   safeBtn.disabled = true;
   outdoorBtn.disabled = true;
+  rewatchBtn.disabled = true;
   button.innerText = "SPINNING...";
   document.getElementById("resultB").innerText = "---";
   document.getElementById("resultD").innerText = "---";
@@ -333,9 +409,18 @@ function spin() {
       button.innerText = "SPIN AGAIN";
       spinning = false;
       safeBtn.disabled = false;
+      outdoorBtn.disabled = false;
+    rewatchBtn.disabled = false;
       updateAvailableOptions();
-      document.getElementById("status").innerText = safeMode
-        ? "Winner selected from Safe Mode eligible titles."
+      const activeModes = [];
+
+if (safeMode) activeModes.push("Safe");
+if (outdoorMode) activeModes.push("Outdoor");
+if (rewatchMode) activeModes.push("Rewatch");
+
+document.getElementById("status").innerText =
+    activeModes.length
+        ? "Winner selected from " + activeModes.join(" + ") + " eligible titles."
         : "Winner selected!";
     }
   }, 100 + ticks * 3);
