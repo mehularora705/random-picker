@@ -126,11 +126,13 @@ async function loadSheetData() {
   const spinBtn = document.getElementById("spinBtn");
   const safeBtn = document.getElementById("safeModeBtn");
   const outdoorBtn = document.getElementById("outdoorModeBtn");
+  const rewatchBtn = document.getElementById("rewatchModeBtn");
   status.innerText = "Connecting to Google Sheets...";
   count.innerText = "Loading options...";
   spinBtn.disabled = true;
   safeBtn.disabled = true;
   outdoorBtn.disabled = true;
+  rewatchBtn.disabled = true;
 
   try {
     const rows = await fetchSheetData();
@@ -144,6 +146,7 @@ async function loadSheetData() {
 
     safeBtn.disabled = false;
     outdoorBtn.disabled = false;
+    rewatchBtn.disabled = false;
     updateAvailableOptions();
     document.getElementById("result").innerText = options.length ? "Ready to spin!" : "No options found";
     document.getElementById("resultB").innerText = "---";
@@ -158,40 +161,39 @@ async function loadSheetData() {
     spinBtn.disabled = true;
     safeBtn.disabled = true;
     outdoorBtn.disabled = true;
+    rewatchBtn.disabled = true;
     console.error(error);
   }
 }
 
 function getAvailableOptions() {
     return options.filter(row => {
-
         const source = String(row.B || "").trim().toLowerCase();
         const rating = String(row.D || "").trim().toUpperCase();
         const status = String(row.E || "").trim().toLowerCase();
 
-        const isHotstar = source === "hotstar";
-        const isNetflixOrHotstar = isHotstar || source === "netflix";
+        // Completed titles must never be eligible.
+        if (status === "completed") return false;
 
-        const hasKnownRating = rating !== "";
-        const isNotAdult = hasKnownRating && rating !== "A";
+        // Rewatch changes only the required status; without it, use In Progress.
+        const requiredStatus = rewatchMode ? "rewatch" : "in progress";
+        if (status !== requiredStatus) return false;
 
-        const isRewatch = status === "rewatch";
+        // Safe and Outdoor both exclude adult-rated titles.
+        if (safeMode || outdoorMode) {
+            if (!rating || rating === "A") return false;
+        }
 
-        // Safe Mode: Hotstar only, known rating, excluding A
-        if (safeMode && (!isHotstar || !isNotAdult)) {
+        // Safe requires Hotstar. If Safe and Outdoor are both on,
+        // this restriction naturally takes precedence (Hotstar is in both sets).
+        if (safeMode && source !== "hotstar") return false;
+
+        // Outdoor allows Netflix and Hotstar only.
+        if (outdoorMode && source !== "netflix" && source !== "hotstar") {
             return false;
         }
 
-        // Outdoor Mode: Netflix or Hotstar, known rating, excluding A
-        if (outdoorMode && (!isNetflixOrHotstar || !isNotAdult)) {
-            return false;
-        }
-
-        // Rewatch Mode: Netflix or Hotstar, Status must be Rewatch
-        if (rewatchMode && (!isNetflixOrHotstar || !isRewatch)) {
-            return false;
-        }
-
+        // With neither Safe nor Outdoor enabled, any source and rating are allowed.
         return true;
     });
 }
